@@ -35,3 +35,13 @@ def fetch(client, api, confirm=False, token=None):  # get response from api
 def use_environment(url):  # check if it local
     host = httpx.URL(url).host
     return host not in ("127.0.0.1", "localhost", "::1")
+def interpret(api, response, ms, error):  # evaluate response
+    if response is None:  
+        return evaluate(api, None, b"", ms, error)  
+    return evaluate(api, response.status_code, response.content, ms)  
+
+
+def check_sync(api, confirmed=False, token=""):  
+    with httpx.Client(trust_env=use_environment(api["url"])) as client:  
+        observation = fetch(client, api, confirmed, token)  #check time and responsme
+    return interpret(api, *observation)
