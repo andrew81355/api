@@ -33,3 +33,15 @@ def setup():
             "issues TEXT, advice TEXT, json_check TEXT, "
             "source TEXT NOT NULL CHECK(source IN ('Real Data','Demo Data')))"
         )
+def add_api(db, api):
+    cursor = db.execute(
+        "INSERT INTO apis(name,url,method,expected,expect_json,timeout,max_ms,body) "
+        "VALUES(:name,:url,:method,:expected,:expect_json,:timeout,:max_ms,:body)", api
+    )
+    return cursor.lastrowid  # save id to associate it with token in session temp memory, as we dont add it
+
+
+def active_apis():
+    with connect() as db:
+        rows = db.execute("SELECT * FROM apis WHERE archived=0 ORDER BY name,id") # if not archived
+        return [dict(row) for row in rows]
