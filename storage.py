@@ -45,3 +45,20 @@ def active_apis():
     with connect() as db:
         rows = db.execute("SELECT * FROM apis WHERE archived=0 ORDER BY name,id") # if not archived
         return [dict(row) for row in rows]
+def save(api, api_id=None):  # adding or updating api
+    with connect() as db:
+        if api_id is None:
+            return add_api(db, api)
+        change = db.execute(
+            "UPDATE apis SET name=:name,url=:url,method=:method,expected=:expected, "
+            "expect_json=:expect_json,timeout=:timeout,max_ms=:max_ms,body=:body "
+            "WHERE id=:id AND archived=0", dict(api, id=api_id)
+        )
+        if not change.rowcount:
+            raise ValueError("This API is no longer active.")
+        return api_id
+
+
+def archive(api_id):  # archive api from active list
+    with connect() as db:
+        db.execute("UPDATE apis SET archived=1 WHERE id=?", (api_id,))
