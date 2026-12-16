@@ -1,3 +1,5 @@
+import json
+from datetime import datetime, timezon
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -33,6 +35,11 @@ def setup():
             "issues TEXT, advice TEXT, json_check TEXT, "
             "source TEXT NOT NULL CHECK(source IN ('Real Data','Demo Data')))"
         )
+        # indexes for faster queries
+        db.execute("CREATE INDEX IF NOT EXISTS timeline ON checks(stamp)")
+        db.execute("CREATE INDEX IF NOT EXISTS by_code ON checks(code)")
+        db.execute("CREATE INDEX IF NOT EXISTS by_source ON checks(source,stamp)")
+        db.execute("CREATE INDEX IF NOT EXISTS last_api ON checks(api_id,source,stamp)")
 def add_api(db, api):
     cursor = db.execute(
         "INSERT INTO apis(name,url,method,expected,expect_json,timeout,max_ms,body) "
@@ -62,3 +69,30 @@ def save(api, api_id=None):  # adding or updating api
 def archive(api_id):  # archive api from active list
     with connect() as db:
         db.execute("UPDATE apis SET archived=1 WHERE id=?", (api_id,))
+def snapshot(api, result):  # save result of check with api and time
+    return dict(result, api_id=api["id"], name=api["name"],
+                url=api["url"], method=api["method"],
+                stamp=datetime.now(timezone.utc).isoformat(timespec="microseconds"))
+def write_checks(db, results, source): # save results to db
+    for result in results:
+        fields = dict(result, source=source, issues=json.dumps(result["issues"]))  # to json
+        db.execute(
+            "INSERT INTO checks(api_id,name,url,method,stamp,code,expected,ms,passed,issues,advice,json_check,source) "
+            "VALUES(:api_id,:name,:url,:method,:stamp,:code,:expected,:ms,:passed,:issues,:advice,:json_check,:source)",
+            fields
+        )
+
+
+def record(results):  # for real http requests
+    with connect() as db:
+        write_checks(db, results, "Real Data")
+
+
+def recent():  # last checks api for display in table
+    with connect() as db:
+        rows = db.execute(
+            "SELECT c.* FROM checks c JOIN apis a ON c.api_id=a.id "
+            "WHERE c.source='Real Data' AND a.archived=0 "
+            "ORDER BY c.stamp DESC,c.id DESC LIMIT 20"
+        )
+        return [dict(row) for row in rows]
