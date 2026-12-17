@@ -1,6 +1,8 @@
 import httpx
 from time import perf_counter
 from rules analysis import evaluate
+import asyncio
+import storage
 def options(api, confirm, token): # options and agree to POST
     method = api["method"]
     if method not in ("GET", "POST"):
@@ -45,3 +47,38 @@ def check_sync(api, confirmed=False, token=""):
     with httpx.Client(trust_env=use_environment(api["url"])) as client:  
         observation = fetch(client, api, confirmed, token)  #check time and responsme
     return interpret(api, *observation)
+async def check_one(api, confirmed=False, token="", transport=None):  # asynchronous check for api
+    params = options(api, confirmed, token)
+    start = perf_counter()  # time
+    try: 
+        env = use_environment(api["url"])
+        async with httpx.AsyncClient(trust_env=env, transport=transport) as client:  # isolated client for each api
+            start = perf_counter()
+            async with asyncio.timeout(api["timeout"]):
+                response = await client.request(**params)  # async request
+            ms = (perf_counter() - start) * 1000
+    except (TimeoutError, httpx.TimeoutException):
+        return interpret(api, None, (perf_counter() - start) * 1000, "Timeout")
+    except (httpx.RequestError, httpx.InvalidURL, UnicodeError):
+        return interpret(api, None, (perf_counter() - start) * 1000, "Connection Error")
+    return interpret(api, response, ms, None)
+async def batch(apis, tokens=None, confirmed=False, transport=None): # async check of 5 api
+    if not confirmed and any(api["method"] == "POST" for api in apis):
+        raise ValueError("Confirm  POST requests.")
+    tokens = tokens or {}
+    slots = asyncio.Semaphore(5) #semaphore control 5 slots
+
+    async def run(api):
+        async with slots:
+            token = tokens.get((api["id"], api["url"]), "")
+            result = await check_one(api, confirmed, token, transport)
+            return storage.snapshot(api, result)
+
+    tasks = [run(api) for api in apis]
+    return await asyncio.gather(*tasks)  # gather all results with asyncio
+
+
+def run_and_save(apis, tokens, confirmed=False):
+    results = asyncio.run(batch(apis, tokens, confirmed)) # event loop wait till all requestes collected
+    storage.record(results)
+    return results
