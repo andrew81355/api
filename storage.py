@@ -96,3 +96,11 @@ def recent():  # last checks api for display in table
             "ORDER BY c.stamp DESC,c.id DESC LIMIT 20"
         )
         return [dict(row) for row in rows]
+def latest_per_api():  # get 1 last api check
+    with connect() as db:
+        rows = db.execute(  # LEFT JOIN of apis and checks to see string without check too
+            "SELECT c.* FROM apis a LEFT JOIN checks c ON c.id=("
+            "SELECT id FROM checks WHERE api_id=a.id AND source='Real Data' "
+            "ORDER BY stamp DESC,id DESC LIMIT 1) WHERE a.archived=0" # no archived last api
+        )
+        return [dict(row) for row in rows]

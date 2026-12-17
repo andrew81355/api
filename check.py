@@ -3,6 +3,8 @@ from time import perf_counter
 from rules analysis import evaluate
 import asyncio
 import storage
+from urllib.parse import parse_qsl, urlsplit
+from analysis_rules import valid_json
 def options(api, confirm, token): # options and agree to POST
     method = api["method"]
     if method not in ("GET", "POST"):
@@ -82,3 +84,22 @@ def run_and_save(apis, tokens, confirmed=False):
     results = asyncio.run(batch(apis, tokens, confirmed)) # event loop wait till all requestes collected
     storage.record(results)
     return results
+def validate(api, token):  # check data before writing on disk
+    try: 
+        address = urlsplit(api["url"])
+        parsed = httpx.URL(api["url"]) 
+        port = address.port
+    except (ValueError, httpx.InvalidURL):
+        raise ValueError("Check the URL and port.") from None 
+    if not api["name"] or not parsed.host or parsed.scheme not in ("http", "https") or port == 0:
+        raise ValueError("Enter a name and a valid HTTP(S) URL.")
+    if address.username is not None or address.fragment or "\\" in api["url"]: 
+        raise ValueError("Remove embedded credentials, backslashes and fragments.")
+    for key, value in parse_qsl(address.query):
+        if key.lower().replace("-", "_") in ("key", "api_key", "apikey", "token", "access_token", "password", "signature"):
+            raise ValueError("Remove secrets from the URL.") 
+    if token and any(token in api[field] for field in ("name", "url", "body")):
+        raise ValueError("Use the access token field only.")
+    if api["body"] and not valid_json(api["body"]):
+        raise ValueError("Check the JSON body.")
+    options(api, True, token)
