@@ -104,3 +104,11 @@ def latest_per_api():  # get 1 last api check
             "ORDER BY stamp DESC,id DESC LIMIT 1) WHERE a.archived=0" # no archived last api
         )
         return [dict(row) for row in rows]
+def active_trend():
+    with connect() as db:
+        rows = db.execute(
+            "SELECT substr(stamp,1,10) AS day, AVG(ms) AS average FROM checks c "
+            "JOIN apis a ON a.id=c.api_id WHERE a.archived=0 AND c.source='Real Data' " 
+            "AND code IS NOT NULL GROUP BY day ORDER BY day" 
+        )
+        return [dict(row) for row in rows]
