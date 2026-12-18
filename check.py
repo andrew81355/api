@@ -1,10 +1,10 @@
 import httpx
 from time import perf_counter
-from rules analysis import evaluate
+from rules_analysis import evaluate
 import asyncio
 import storage
 from urllib.parse import parse_qsl, urlsplit
-from analysis_rules import valid_json
+from rules_analysis import valid_json
 def options(api, confirm, token): # options and agree to POST
     method = api["method"]
     if method not in ("GET", "POST"):

@@ -30,6 +30,9 @@ def conditions(filters):  # string conditions for sql from entered filters
     if filters.get("over") is not None:
         parts.append("ms > ?")
         args.append(filters["over"])
+    if filters.get("source", "All") != "All":
+        parts.append("source = ?")
+        args.append(filters["source"]) 
     return " WHERE " + " AND ".join(parts), args
 
 # turning large lists to pages with 20 

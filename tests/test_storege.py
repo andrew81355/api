@@ -1,7 +1,7 @@
 import sqlite3
 import pytest
 import storage
-from analysis_rules import evaluate
+from rules_analysis import evaluate
 
 
 @pytest.fixture # create temp database for test

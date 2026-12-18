@@ -3,6 +3,7 @@ import storage
 from check import validate
 from check import run_and_save
 from presentation import results_table
+import demo
 st.title("API Testing")
 tokens = st.session_state.setdefault("tokens", {})
 
@@ -53,6 +54,9 @@ def start(group):  # start for 1 and group check
         confirm(group)
     else:
         execute(group)
+if st.button("Load Demo APIs"):
+    demo.load()  # Сохраняем конфигурации до чтения текущего списка.
+    st.success("Demo APIs ready. Start FastAPI on port 8765 before testing.")
 if st.button("Add API"):
     editor({})
 apis = storage.active_apis() #load list of table

@@ -1,5 +1,6 @@
 import streamlit as st
 import reports
+import demo
 from presentation import results_table
 from datetime import datetime, time, timedelta, timezone
 import pandas as pd
@@ -9,8 +10,19 @@ def reset():  # clear state of report
         if key.startswith("filter_"):
             del st.session_state[key]
 st.title("History & Reports")
+generate, clear = st.columns(2)
+if generate.button("Generate Demo History"): 
+    demo.generate() 
+    reset()
+    st.session_state.filter_source = "Demo Data" 
+    st.success("Generated 10,000 synthetic checks.") 
+if clear.button("Clear Demo Data"):
+    demo.clear() 
+    reset() 
+    st.success("Demo history cleared.")
 st.button("Reset Filters", on_click=reset)
 filters = {}
+filters["source"] = st.selectbox("Data Source", ["All", "Real Data", "Demo Data"], key="filter_source")
 filters["search"] = st.text_input("Search by API name or URL", key="filter_search")
 periods = ["All Time", "Last 24 Hours", "Last 7 Days", "Last 30 Days", "Last 12 Months", "Custom Date Range"]
 period = st.selectbox("Date Range", periods, key="filter_period")
@@ -40,7 +52,7 @@ filters["over"] = st.selectbox("Response Time", [None, 500, 1000, 2000, 5000], k
                                format_func=lambda value: f"Over {value} ms" if value else "All")
 sort = st.selectbox("Sort by date", ["Newest first", "Oldest first"], key="filter_sort")
 oldest = sort == "Oldest first"
-selection = (filters["search"], period, filters.get("end"), status, filters["issue"], filters["over"], sort)
+selection = (filters["source"], filters["search"], period, filters.get("end"), status, filters["issue"], filters["over"], sort)
 if period == "Custom Date Range":
     selection += (filters["start"],)
 if selection != st.session_state.get("filter_selection"):
