@@ -10,7 +10,7 @@ def reset():  # clear state of report
         if key.startswith("filter_"):
             del st.session_state[key]
 st.title("History & Reports")
-generate, clear = st.columns(2)
+generate, clear, reset_column = st.columns(3)
 if generate.button("Generate Demo History"): 
     demo.generate() 
     reset()
@@ -20,12 +20,12 @@ if clear.button("Clear Demo Data"):
     demo.clear() 
     reset() 
     st.success("Demo history cleared.")
-st.button("Reset Filters", on_click=reset)
+reset_column.button("Reset Filters", on_click=reset)
+left, center, right = st.columns(3)
 filters = {}
-filters["source"] = st.selectbox("Data Source", ["All", "Real Data", "Demo Data"], key="filter_source")
-filters["search"] = st.text_input("Search by API name or URL", key="filter_search")
+filters["source"] = left.selectbox("Data Source", ["All", "Real Data", "Demo Data"], key="filter_source")filters["search"] = st.text_input("Search by API name or URL", key="filter_search")
 periods = ["All Time", "Last 24 Hours", "Last 7 Days", "Last 30 Days", "Last 12 Months", "Custom Date Range"]
-period = st.selectbox("Date Range", periods, key="filter_period")
+period = center.selectbox("Date Range", periods, key="filter_period")
 now = datetime.now(timezone.utc)
 days = {"Last 24 Hours": 1, "Last 7 Days": 7, "Last 30 Days": 30}
 if period in days:
@@ -33,7 +33,7 @@ if period in days:
 elif period == "Last 12 Months":
     filters["start"] = (now - pd.DateOffset(months=12)).isoformat()
 elif period == "Custom Date Range":
-    dates = st.date_input("Dates (UTC)", (now.date(), now.date()), key="filter_dates")
+        dates = center.date_input("Dates (UTC)", (now.date(), now.date()), key="filter_dates")
     if len(dates) != 2:
         st.info("Select both dates.")
         st.stop()
@@ -41,16 +41,16 @@ elif period == "Custom Date Range":
     next_day = dates[1] + timedelta(days=1)
     filters["end"] = datetime.combine(next_day, time.min, timezone.utc).isoformat()
 codes = ["All", "1xx", "2xx", "3xx", "4xx", "5xx", "Specific code", "No HTTP Response"]
-status = st.selectbox("HTTP Status", codes, key="filter_status")
+status = right.selectbox("HTTP Status", codes, key="filter_status")
 if status == "Specific code":
-    status = st.number_input("HTTP code", 100, 599, 200, key="filter_code")
+    status = right.number_input("HTTP code", 100, 599, 200, key="filter_code")
 filters["status"] = status
 issues = ["All", "Unexpected HTTP Status", "Client Error", "Server Error",
           "Timeout", "Connection Error", "Malformed JSON", "Slow Response"]
-filters["issue"] = st.selectbox("Failure Type", issues, key="filter_issue")
-filters["over"] = st.selectbox("Response Time", [None, 500, 1000, 2000, 5000], key="filter_over",
+filters["issue"] = left.selectbox("Failure Type", issues, key="filter_issue")
+filters["over"] = center.selectbox("Response Time", [None, 500, 1000, 2000, 5000], key="filter_over",
                                format_func=lambda value: f"Over {value} ms" if value else "All")
-sort = st.selectbox("Sort by date", ["Newest first", "Oldest first"], key="filter_sort")
+sort = right.selectbox("Sort by date", ["Newest first", "Oldest first"], key="filter_sort")
 oldest = sort == "Oldest first"
 selection = (filters["source"], filters["search"], period, filters.get("end"), status, filters["issue"], filters["over"], sort)
 if period == "Custom Date Range":

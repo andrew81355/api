@@ -54,10 +54,10 @@ def start(group):  # start for 1 and group check
         confirm(group)
     else:
         execute(group)
-if st.button("Load Demo APIs"):
-    demo.load()  # Сохраняем конфигурации до чтения текущего списка.
+add, load, launch = st.columns(3)
+if load.button("Load Demo APIs"):
     st.success("Demo APIs ready. Start FastAPI on port 8765 before testing.")
-if st.button("Add API"):
+if add.button("Add API", type="primary"):
     editor({})
 apis = storage.active_apis() #load list of table
 search = st.text_input("Search by API name or URL").strip().casefold() 
@@ -82,7 +82,7 @@ if matches: # show all that matches search with name and url
         st.rerun()
 else:
     st.info("No matching APIs." if search else "Add an API to start testing.") 
-if st.button("Test All APIs", disabled=not apis, help="Includes all active APIs"):
+if launch.button("Test All APIs", disabled=not apis, help="Includes all active APIs, even outside the search."):
     start(apis)
 if st.session_state.get("last_run"):
     st.write("Checks saved:", len(st.session_state.last_run))

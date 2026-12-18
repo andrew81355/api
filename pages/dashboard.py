@@ -23,10 +23,11 @@ if not tested:
     st.stop()
 st.subheader("Latest Checks")
 st.dataframe(results_table(storage.recent()), hide_index=True) 
-st.subheader("Latest Check Outcomes")
+outcomes, distribution = st.columns(2)
+outcomes.subheader("Latest Check Outcomes")
 pie = px.pie(names=["Passed", "Failed"], values=[healthy, len(failed)],
              color_discrete_sequence=["#168263", "#ce4a48"])
-st.plotly_chart(pie)
+outcomes.plotly_chart(pie)
 st.subheader("Endpoints Needing Attention")
 if failed:
     st.dataframe(results_table(failed), hide_index=True)
@@ -36,9 +37,12 @@ frequency = Counter()
 for row in failed:
     frequency.update(labels(row))
 if frequency: 
-    st.subheader("Failure Distribution") 
+    distribution.subheader("Failure Distribution")
     chart = px.bar(x=list(frequency), y=list(frequency.values()), labels={"x": "Failure", "y": "APIs"}) 
-    st.plotly_chart(chart)
+    distribution.plotly_chart(chart)
+else:
+    distribution.subheader("Failure Distribution")
+    distribution.info("No failures in the latest checks.")
 daily = storage.active_trend() 
 if daily: 
     st.subheader("Response Time Trend")
