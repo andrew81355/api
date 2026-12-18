@@ -1,6 +1,6 @@
 import asyncio  
 from fastapi import FastAPI, Request, Response 
-from analysis_rules import valid_json
+from rules_analysis import valid_json
 app = FastAPI(title="Local API test server")  # dedicated fastapi local server for checking
 
 

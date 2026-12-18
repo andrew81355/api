@@ -1,7 +1,7 @@
 import asyncio
 import httpx
 import pytest 
-from checker import batch
+from check import batch
 
 
 def test_batch():  # test limit, sequence, resiliense against 2 tipes of errors

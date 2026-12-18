@@ -56,6 +56,7 @@ def start(group):  # start for 1 and group check
         execute(group)
 add, load, launch = st.columns(3)
 if load.button("Load Demo APIs"):
+    demo.load()
     st.success("Demo APIs ready. Start FastAPI on port 8765 before testing.")
 if add.button("Add API", type="primary"):
     editor({})

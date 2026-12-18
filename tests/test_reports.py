@@ -6,7 +6,7 @@ import storage
 from rules_analysis import evaluate 
 
 def test_history(tmp_path, monkeypatch): 
-    monkeypatch.setenv("MONITOR_DB", str(tmp_path / "report.db"))
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "report.db"))
     storage.setup()
     demo.load()
     demo.load()

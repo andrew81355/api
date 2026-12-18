@@ -23,7 +23,8 @@ if clear.button("Clear Demo Data"):
 reset_column.button("Reset Filters", on_click=reset)
 left, center, right = st.columns(3)
 filters = {}
-filters["source"] = left.selectbox("Data Source", ["All", "Real Data", "Demo Data"], key="filter_source")filters["search"] = st.text_input("Search by API name or URL", key="filter_search")
+filters["source"] = left.selectbox("Data Source", ["All", "Real Data", "Demo Data"], key="filter_source")
+filters["search"] = st.text_input("Search by API name or URL", key="filter_search")
 periods = ["All Time", "Last 24 Hours", "Last 7 Days", "Last 30 Days", "Last 12 Months", "Custom Date Range"]
 period = center.selectbox("Date Range", periods, key="filter_period")
 now = datetime.now(timezone.utc)
@@ -33,7 +34,7 @@ if period in days:
 elif period == "Last 12 Months":
     filters["start"] = (now - pd.DateOffset(months=12)).isoformat()
 elif period == "Custom Date Range":
-        dates = center.date_input("Dates (UTC)", (now.date(), now.date()), key="filter_dates")
+    dates = center.date_input("Dates (UTC)", (now.date(), now.date()), key="filter_dates")
     if len(dates) != 2:
         st.info("Select both dates.")
         st.stop()

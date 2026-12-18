@@ -1,6 +1,6 @@
 import json
 import pandas as pd
-from analysis_rules import CATEGORIES
+from rules_analysis import CATEGORIES
 
 
 def labels(row):  

@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezon
+from datetime import datetime, timezone
 import os
 import sqlite3
 from contextlib import contextmanager

@@ -41,8 +41,8 @@ def evaluate(api, code, content, ms, error=None):
     if error:
         issues = [error]
     else:
-        issues = status_issues(code, api["expected"])  # check http status code if = expected
-        verdict = json_verdict(content, api["expect_json"])  # check json
+        issues = status_issues(code, api["expected"])  
+        verdict = json_verdict(content, api["expect_json"])  
         if verdict == "Invalid":
             issues.append("Malformed JSON")
         if ms > api["max_ms"]:
@@ -50,7 +50,7 @@ def evaluate(api, code, content, ms, error=None):
     return {
         "code": code, "expected": api["expected"],
         "ms": ms, "json_check": verdict,
-        advice: advise(code, issues),
+        "advice": advise(code, issues),
         "issues": issues, "passed": not issues,
     }
 
