@@ -1,5 +1,5 @@
 from storage import connect
-
+from presentation import results_table
 
 def conditions(filters):  # string conditions for sql from entered filters
     parts = ["1"]
@@ -32,9 +32,38 @@ def conditions(filters):  # string conditions for sql from entered filters
         args.append(filters["over"])
     return " WHERE " + " AND ".join(parts), args
 
+# turning large lists to pages with 20 
+def count(filters):  #
+    clause, args = conditions(filters) 
+    with connect() as db: 
+        return db.execute("SELECT COUNT(*) FROM checks" + clause, args).fetchone()[0]
 
-def read(filters):
+# get 20 strings for page(pagination)
+def read(filters, page=1, oldest=False):
+    clause, args = conditions(filters) 
+    order = "ASC" if oldest else "DESC" 
+    query = "SELECT * FROM checks" + clause + f" ORDER BY stamp {order}, id {order}" 
+    if page is not None:
+        query += " LIMIT 20 OFFSET ?"
+        args.append((page - 1) * 20) 
+    with connect() as db: 
+        return [dict(row) for row in db.execute(query, args)]
+def export(filters, oldest=False):
+    data = results_table(read(filters, None, oldest))
+    for column in ["API Name", "URL"]:
+        for index, value in data[column].items():
+            if value.lstrip().startswith(("=", "+", "-", "@")):
+                data.at[index, column] = "'" + value
+    return data.to_csv(index=False).encode("utf-8-sig") 
+
+# collect points for graph
+def points(filters, total):
     clause, args = conditions(filters)
-    with connect() as db:
-        rows = db.execute("SELECT * FROM checks" + clause + " ORDER BY stamp DESC,id DESC LIMIT 20", args)  
-        return [dict(row) for row in rows]
+    clause += " AND code IS NOT NULL" 
+    if total > 200:
+        query = "SELECT substr(stamp,1,10) AS moment, AVG(ms) AS latency FROM checks"
+        query += clause + " GROUP BY moment ORDER BY moment"
+    else:
+        query = "SELECT stamp AS moment, ms AS latency FROM checks" + clause + " ORDER BY stamp,id"
+    with connect() as db: 
+        return [dict(row) for row in db.execute(query, args)]
